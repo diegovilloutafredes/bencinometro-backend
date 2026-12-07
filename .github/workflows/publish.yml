@@ -1,0 +1,48 @@
+# Publishes the station snapshot: runs the mirror and deploys what it wrote as this repository's
+# pages. A run the mirror refuses stops before the deploy, so the last good snapshot stays up.
+#
+# Needs the repository secrets CNE_EMAIL and CNE_PASSWORD, and Pages set to deploy from GitHub
+# Actions (Settings > Pages > Source).
+name: Publish snapshot
+
+on:
+  schedule:
+    # Once an hour, off the top of the hour, when scheduled runs are delayed the most.
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a run in progress finishes before the next one starts.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Fetch the station list
+        env:
+          CNE_EMAIL: ${{ secrets.CNE_EMAIL }}
+          CNE_PASSWORD: ${{ secrets.CNE_PASSWORD }}
+        run: python3 mirror.py --out site
+
+      - name: Upload the snapshot
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - name: Deploy
+        id: deploy
+        uses: actions/deploy-pages@v5
