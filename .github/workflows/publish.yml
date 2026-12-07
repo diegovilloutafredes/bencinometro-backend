@@ -8,7 +8,7 @@ name: Publish snapshot
 on:
   schedule:
     # Once an hour, off the top of the hour, when scheduled runs are delayed the most.
-    - cron: "7 * * * *"
+    - cron: "47 * * * *"
   workflow_dispatch:
 
 permissions:
